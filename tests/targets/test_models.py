@@ -1,6 +1,8 @@
 """Tests for target request and response models."""
 
+from collections.abc import Mapping
 from dataclasses import FrozenInstanceError
+from typing import cast
 
 import pytest
 
@@ -56,8 +58,13 @@ def test_request_rejects_invalid_metadata() -> None:
     with pytest.raises(ValueError, match="metadata keys"):
         TargetRequest("target", "run-001", "Hello", {"": "value"})
 
+    invalid_values = cast(Mapping[str, str], {"suite": 1})
     with pytest.raises(ValueError, match="metadata values"):
-        TargetRequest("target", "run-001", "Hello", {"suite": 1})  # type: ignore[dict-item]
+        TargetRequest("target", "run-001", "Hello", invalid_values)
+
+    invalid_metadata = cast(Mapping[str, str], "not a mapping")
+    with pytest.raises(ValueError, match="metadata must be a mapping"):
+        TargetRequest("target", "run-001", "Hello", invalid_metadata)
 
 
 def test_response_accepts_valid_data() -> None:
