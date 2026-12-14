@@ -8,4 +8,6 @@ venv/
 dist/
 build/
 .coverage
+.coverage.*
 htmlcov/
+.pre-commit-cache/

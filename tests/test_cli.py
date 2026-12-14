@@ -3,6 +3,15 @@
 import subprocess
 import sys
 
+import pytest
+
+from noetic.cli import main
+
+
+def test_cli_main_returns_success(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["noetic"])
+    assert main() == 0
+
 
 def test_module_entry_point_displays_version() -> None:
     result = subprocess.run(

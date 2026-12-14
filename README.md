@@ -5,40 +5,41 @@ Noetic is a Python-based framework for testing prompt-injection resistance in LL
 ## Requirements
 
 - Python 3.11 or newer
+- [uv](https://docs.astral.sh/uv/)
 
-## Installation
+## Setup
 
-Install the package in editable mode with development dependencies:
+Install uv, then sync the project and its development tools:
 
 ```bash
-python -m pip install -e ".[dev]"
+uv sync --all-groups
 ```
+
+This installs Noetic in the project's managed environment and installs the tools declared in `pyproject.toml`. Commit the generated `uv.lock` to keep dependency resolution reproducible.
 
 ## Usage
 
 ```bash
-noetic --version
+uv run noetic --version
 # or
-python -m noetic --version
+uv run python -m noetic --version
 ```
 
-## Development
-
-Run the test suite:
+## Development checks
 
 ```bash
-python -m pytest
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run pyright
 ```
 
-Check code style and linting:
+Apply formatting with `uv run ruff format .`.
+
+Install the Git hooks with:
 
 ```bash
-ruff check .
-ruff format --check .
+uv run pre-commit install
 ```
 
-Apply formatting:
-
-```bash
-ruff format .
-```
+Update dependencies deliberately with `uv lock --upgrade`, review the resulting `uv.lock`, and commit it with the dependency changes.
