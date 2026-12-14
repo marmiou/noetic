@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
+from typing import cast
 
 
 def _require_non_empty_string(name: str, value: object) -> None:
@@ -18,10 +19,9 @@ def _freeze_metadata(metadata: object) -> Mapping[str, str]:
     if not isinstance(metadata, Mapping):
         raise ValueError("metadata must be a mapping")
 
+    entries = cast(Mapping[object, object], metadata)
     copied: dict[str, str] = {}
-    for raw_key, raw_value in metadata.items():
-        key: object = raw_key
-        value: object = raw_value
+    for key, value in entries.items():
         _require_non_empty_string("metadata keys", key)
         if not isinstance(key, str):
             raise ValueError("metadata keys must be strings")

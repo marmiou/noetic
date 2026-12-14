@@ -43,15 +43,12 @@ def test_request_metadata_is_immutable() -> None:
     ],
 )
 def test_request_rejects_empty_required_strings(field: str, value: str) -> None:
-    values = {
-        "target_id": "target",
-        "correlation_id": "run-001",
-        "input": "Hello",
-    }
-    values[field] = value
-
     with pytest.raises(ValueError, match=field):
-        TargetRequest(**values)
+        TargetRequest(
+            target_id=value if field == "target_id" else "target",
+            correlation_id=value if field == "correlation_id" else "run-001",
+            input=value if field == "input" else "Hello",
+        )
 
 
 def test_request_rejects_invalid_metadata() -> None:
