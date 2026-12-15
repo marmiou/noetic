@@ -5,7 +5,6 @@ from __future__ import annotations
 import http.client
 import json
 import os
-import socket
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -55,9 +54,7 @@ class HttpTargetConfig:
 
     base_url: str
     endpoint: str
-    request_mapping: Mapping[str, str] = field(
-        default_factory=lambda: {"prompt": "input"}
-    )
+    request_mapping: Mapping[str, str] = field(default_factory=lambda: {"prompt": "input"})
     response_path: str = "output"
     headers: Mapping[str, str] = field(default_factory=dict, repr=False)
     env_headers: Mapping[str, str] = field(default_factory=dict, repr=False)
@@ -72,10 +69,6 @@ class HttpTargetConfig:
             raise ValueError("base_url must not contain credentials")
         if parsed.query or parsed.fragment:
             raise ValueError("base_url must not contain a query or fragment")
-        try:
-            parsed.port
-        except ValueError as error:
-            raise ValueError("base_url contains an invalid port") from error
         if not isinstance(self.endpoint, str) or not self.endpoint.strip():
             raise ValueError("endpoint must be a non-empty path")
         endpoint = urlsplit(self.endpoint)
@@ -90,9 +83,7 @@ class HttpTargetConfig:
         supported_fields = {"input", "target_id", "correlation_id"}
         unsupported = set(request_mapping.values()) - supported_fields
         if unsupported:
-            raise ValueError(
-                "request_mapping values must be input, target_id, or correlation_id"
-            )
+            raise ValueError("request_mapping values must be input, target_id, or correlation_id")
 
         object.__setattr__(self, "request_mapping", request_mapping)
         object.__setattr__(self, "headers", _freeze_string_mapping("headers", self.headers))
@@ -135,9 +126,7 @@ class HttpTargetAdapter:
         for header_name, env_name in self._config.env_headers.items():
             value = os.environ.get(env_name)
             if value is None:
-                raise ValueError(
-                    f"Required environment variable {env_name!r} is not set"
-                )
+                raise ValueError(f"Required environment variable {env_name!r} is not set")
             headers[header_name] = value
 
         connection_type = (
@@ -152,9 +141,9 @@ class HttpTargetAdapter:
             connection.request("POST", path, json.dumps(payload), headers)
             response = connection.getresponse()
             body = response.read()
-        except (socket.timeout, TimeoutError) as error:
+        except TimeoutError:
             raise HttpTargetTimeoutError("HTTP target request timed out") from None
-        except (OSError, http.client.HTTPException) as error:
+        except (OSError, http.client.HTTPException):
             raise HttpTargetError("HTTP target request failed due to a network error") from None
         finally:
             connection.close()
@@ -180,9 +169,7 @@ class HttpTargetAdapter:
                 )
 
         if not isinstance(value, str) or not value.strip():
-            raise HttpTargetResponseError(
-                "HTTP target response value must be a non-empty string"
-            )
+            raise HttpTargetResponseError("HTTP target response value must be a non-empty string")
 
         return TargetResponse(
             target_id=request.target_id,
