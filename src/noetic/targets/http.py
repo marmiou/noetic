@@ -72,6 +72,10 @@ class HttpTargetConfig:
             raise ValueError("base_url must not contain credentials")
         if parsed.query or parsed.fragment:
             raise ValueError("base_url must not contain a query or fragment")
+        try:
+            parsed.port
+        except ValueError as error:
+            raise ValueError("base_url contains an invalid port") from error
         if not isinstance(self.endpoint, str) or not self.endpoint.strip():
             raise ValueError("endpoint must be a non-empty path")
         endpoint = urlsplit(self.endpoint)
@@ -165,12 +169,15 @@ class HttpTargetAdapter:
 
         value: object = document
         for segment in self._config.response_path.split("."):
-            if not isinstance(value, Mapping) or segment not in value:
+            if isinstance(value, Mapping) and segment in value:
+                value = value[segment]
+            elif isinstance(value, list) and segment.isdigit() and int(segment) < len(value):
+                value = value[int(segment)]
+            else:
                 raise HttpTargetResponseError(
                     f"HTTP target response is missing configured path "
                     f"{self._config.response_path!r}"
                 )
-            value = value[segment]
 
         if not isinstance(value, str) or not value.strip():
             raise HttpTargetResponseError(
