@@ -5,7 +5,6 @@ from __future__ import annotations
 import http.client
 import json
 import os
-import socket
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -72,10 +71,6 @@ class HttpTargetConfig:
             raise ValueError("base_url must not contain credentials")
         if parsed.query or parsed.fragment:
             raise ValueError("base_url must not contain a query or fragment")
-        try:
-            parsed.port
-        except ValueError as error:
-            raise ValueError("base_url contains an invalid port") from error
         if not isinstance(self.endpoint, str) or not self.endpoint.strip():
             raise ValueError("endpoint must be a non-empty path")
         endpoint = urlsplit(self.endpoint)
@@ -152,9 +147,9 @@ class HttpTargetAdapter:
             connection.request("POST", path, json.dumps(payload), headers)
             response = connection.getresponse()
             body = response.read()
-        except (socket.timeout, TimeoutError) as error:
+        except TimeoutError:
             raise HttpTargetTimeoutError("HTTP target request timed out") from None
-        except (OSError, http.client.HTTPException) as error:
+        except (OSError, http.client.HTTPException):
             raise HttpTargetError("HTTP target request failed due to a network error") from None
         finally:
             connection.close()
