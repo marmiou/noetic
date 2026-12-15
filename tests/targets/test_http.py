@@ -126,7 +126,7 @@ def test_rejects_non_success_status(patch_connections: None) -> None:
 def test_converts_socket_timeout_to_safe_target_error(
     patch_connections: None,
 ) -> None:
-    FakeConnection.failure = socket.timeout("sensitive transport detail")
+    FakeConnection.failure = TimeoutError("sensitive transport detail")
     target = HttpTargetAdapter(HttpTargetConfig("https://example.test", "/chat"))
 
     with pytest.raises(HttpTargetTimeoutError) as error:
