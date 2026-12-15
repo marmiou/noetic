@@ -153,9 +153,9 @@ class HttpTargetAdapter:
             response = connection.getresponse()
             body = response.read()
         except (socket.timeout, TimeoutError) as error:
-            raise HttpTargetTimeoutError("HTTP target request timed out") from error
+            raise HttpTargetTimeoutError("HTTP target request timed out") from None
         except (OSError, http.client.HTTPException) as error:
-            raise HttpTargetError("HTTP target request failed due to a network error") from error
+            raise HttpTargetError("HTTP target request failed due to a network error") from None
         finally:
             connection.close()
 

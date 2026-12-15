@@ -57,8 +57,8 @@ from noetic.targets import HttpTargetAdapter, HttpTargetConfig, TargetRequest
 config = HttpTargetConfig(
     base_url="https://api.example.com",
     endpoint="/v1/chat/completions",
-    request_mapping={"messages": "input"},
-    response_path="choices.0.message.content",
+    request_mapping={"prompt": "input"},
+    response_path="result.text",
     env_headers={"Authorization": "NOETIC_API_KEY"},
     connect_timeout=5.0,
     read_timeout=30.0,

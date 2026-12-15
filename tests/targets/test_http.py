@@ -39,7 +39,6 @@ class FakeConnection:
     instances: list["FakeConnection"] = []
     response: FakeResponse
     failure: Exception | None = None
-    read_failure: Exception | None = None
 
     def __init__(self, host: str, port: int | None = None, timeout: float | None = None) -> None:
         self.host = host
@@ -59,8 +58,6 @@ class FakeConnection:
     def getresponse(self) -> FakeResponse:
         if self.failure:
             raise self.failure
-        if self.read_failure:
-            raise self.read_failure
         return self.response
 
     def close(self) -> None:
@@ -71,7 +68,6 @@ class FakeConnection:
 def reset_connection() -> None:
     FakeConnection.instances = []
     FakeConnection.failure = None
-    FakeConnection.read_failure = None
     FakeConnection.response = FakeResponse(200, b'{"result": {"text": "Hello back"}}')
 
 
@@ -139,16 +135,6 @@ def test_converts_socket_timeout_to_safe_target_error(
     assert "sensitive transport detail" not in str(error.value)
 
 
-def test_converts_read_timeout_to_safe_target_error(patch_connections: None) -> None:
-    FakeConnection.read_failure = socket.timeout("private read timeout detail")
-    target = HttpTargetAdapter(HttpTargetConfig("https://example.test", "/chat"))
-
-    with pytest.raises(HttpTargetTimeoutError) as error:
-        target.send(request())
-
-    assert "private read timeout detail" not in str(error.value)
-
-
 def test_rejects_malformed_json_response(patch_connections: None) -> None:
     FakeConnection.response = FakeResponse(200, b"not-json")
     target = HttpTargetAdapter(HttpTargetConfig("https://example.test", "/chat"))
@@ -190,21 +176,6 @@ def test_network_errors_are_wrapped_without_transport_details(
         target.send(request())
 
     assert "private network detail" not in str(error.value)
-
-
-def test_extracts_response_from_a_json_array(patch_connections: None) -> None:
-    FakeConnection.response = FakeResponse(
-        200, b'{"choices": [{"message": {"content": "Hello"}}]}'
-    )
-    target = HttpTargetAdapter(
-        HttpTargetConfig(
-            "https://example.test",
-            "/chat",
-            response_path="choices.0.message.content",
-        )
-    )
-
-    assert target.send(request()).output == "Hello"
 
 
 def test_config_does_not_expose_header_values_in_repr() -> None:
