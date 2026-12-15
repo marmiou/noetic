@@ -67,7 +67,7 @@ class HttpTargetConfig:
     request_mapping: Mapping[str, str] = field(default_factory=_default_request_mapping)
     response_path: str = "output"
     headers: Mapping[str, str] = field(default_factory=_empty_string_mapping, repr=False)
-    env_headers: Mapping[str, str] = field(default_factory=dict, repr=False)
+    env_headers: Mapping[str, str] = field(default_factory=_empty_string_mapping, repr=False)
     connect_timeout: float = 5.0
     read_timeout: float = 30.0
 
