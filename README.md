@@ -97,7 +97,7 @@ Previously proposed custom scoring, metrics, comparison, and report tasks are cl
 
 ## Requirements
 
-- Python 3.11 or newer (PyRIT v1.2.1 supports Python 3.11–3.14)
+- Python 3.11–3.14 for the first PyRIT integration
 - [uv](https://docs.astral.sh/uv/)
 
 ## Setup
