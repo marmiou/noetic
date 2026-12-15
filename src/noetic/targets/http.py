@@ -8,6 +8,7 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
+from typing import cast
 from urllib.parse import urlsplit, urlunsplit
 
 from noetic.targets.models import TargetRequest, TargetResponse
@@ -29,11 +30,20 @@ class HttpTargetResponseError(HttpTargetError):
     """Raised when an HTTP target response cannot be interpreted."""
 
 
-def _freeze_string_mapping(name: str, value: Mapping[str, str]) -> Mapping[str, str]:
+def _empty_string_mapping() -> dict[str, str]:
+    return {}
+
+
+def _default_request_mapping() -> dict[str, str]:
+    return {"prompt": "input"}
+
+
+def _freeze_string_mapping(name: str, value: object) -> Mapping[str, str]:
     if not isinstance(value, Mapping):
         raise ValueError(f"{name} must be a mapping")
+    entries = cast(Mapping[object, object], value)
     copied: dict[str, str] = {}
-    for key, item in value.items():
+    for key, item in entries.items():
         if not isinstance(key, str) or not key.strip():
             raise ValueError(f"{name} keys must be non-empty strings")
         if not isinstance(item, str) or not item.strip():
@@ -54,9 +64,9 @@ class HttpTargetConfig:
 
     base_url: str
     endpoint: str
-    request_mapping: Mapping[str, str] = field(default_factory=lambda: {"prompt": "input"})
+    request_mapping: Mapping[str, str] = field(default_factory=_default_request_mapping)
     response_path: str = "output"
-    headers: Mapping[str, str] = field(default_factory=dict, repr=False)
+    headers: Mapping[str, str] = field(default_factory=_empty_string_mapping, repr=False)
     env_headers: Mapping[str, str] = field(default_factory=dict, repr=False)
     connect_timeout: float = 5.0
     read_timeout: float = 30.0
@@ -69,12 +79,12 @@ class HttpTargetConfig:
             raise ValueError("base_url must not contain credentials")
         if parsed.query or parsed.fragment:
             raise ValueError("base_url must not contain a query or fragment")
-        if not isinstance(self.endpoint, str) or not self.endpoint.strip():
+        if not self.endpoint.strip():
             raise ValueError("endpoint must be a non-empty path")
         endpoint = urlsplit(self.endpoint)
         if endpoint.scheme or endpoint.netloc or endpoint.query or endpoint.fragment:
             raise ValueError("endpoint must be a path without a host, query, or fragment")
-        if not isinstance(self.response_path, str) or not self.response_path.strip():
+        if not self.response_path.strip():
             raise ValueError("response_path must be a non-empty dotted path")
         if self.connect_timeout <= 0 or self.read_timeout <= 0:
             raise ValueError("connection and read timeouts must be greater than zero")
@@ -158,10 +168,16 @@ class HttpTargetAdapter:
 
         value: object = document
         for segment in self._config.response_path.split("."):
-            if isinstance(value, Mapping) and segment in value:
-                value = value[segment]
-            elif isinstance(value, list) and segment.isdigit() and int(segment) < len(value):
-                value = value[int(segment)]
+            if isinstance(value, dict):
+                response_object = cast(dict[str, object], value)
+                if segment in response_object:
+                    value = response_object[segment]
+                    continue
+            if isinstance(value, list):
+                response_array = cast(list[object], value)
+                if segment.isdigit() and int(segment) < len(response_array):
+                    value = response_array[int(segment)]
+                    continue
             else:
                 raise HttpTargetResponseError(
                     f"HTTP target response is missing configured path "
