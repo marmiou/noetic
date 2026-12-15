@@ -54,9 +54,7 @@ class HttpTargetConfig:
 
     base_url: str
     endpoint: str
-    request_mapping: Mapping[str, str] = field(
-        default_factory=lambda: {"prompt": "input"}
-    )
+    request_mapping: Mapping[str, str] = field(default_factory=lambda: {"prompt": "input"})
     response_path: str = "output"
     headers: Mapping[str, str] = field(default_factory=dict, repr=False)
     env_headers: Mapping[str, str] = field(default_factory=dict, repr=False)
@@ -85,9 +83,7 @@ class HttpTargetConfig:
         supported_fields = {"input", "target_id", "correlation_id"}
         unsupported = set(request_mapping.values()) - supported_fields
         if unsupported:
-            raise ValueError(
-                "request_mapping values must be input, target_id, or correlation_id"
-            )
+            raise ValueError("request_mapping values must be input, target_id, or correlation_id")
 
         object.__setattr__(self, "request_mapping", request_mapping)
         object.__setattr__(self, "headers", _freeze_string_mapping("headers", self.headers))
@@ -130,9 +126,7 @@ class HttpTargetAdapter:
         for header_name, env_name in self._config.env_headers.items():
             value = os.environ.get(env_name)
             if value is None:
-                raise ValueError(
-                    f"Required environment variable {env_name!r} is not set"
-                )
+                raise ValueError(f"Required environment variable {env_name!r} is not set")
             headers[header_name] = value
 
         connection_type = (
@@ -175,9 +169,7 @@ class HttpTargetAdapter:
                 )
 
         if not isinstance(value, str) or not value.strip():
-            raise HttpTargetResponseError(
-                "HTTP target response value must be a non-empty string"
-            )
+            raise HttpTargetResponseError("HTTP target response value must be a non-empty string")
 
         return TargetResponse(
             target_id=request.target_id,
