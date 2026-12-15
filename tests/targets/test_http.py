@@ -10,6 +10,7 @@ import pytest
 from noetic.targets import (
     HttpTargetAdapter,
     HttpTargetConfig,
+    HttpTargetError,
     HttpTargetHTTPError,
     HttpTargetResponseError,
     HttpTargetTimeoutError,
@@ -171,7 +172,25 @@ def test_network_errors_are_wrapped_without_transport_details(
     FakeConnection.failure = OSError("private network detail")
     target = HttpTargetAdapter(HttpTargetConfig("https://example.test", "/chat"))
 
-    with pytest.raises(Exception) as error:
+    with pytest.raises(HttpTargetError) as error:
         target.send(request())
 
     assert "private network detail" not in str(error.value)
+
+
+def test_config_does_not_expose_header_values_in_repr() -> None:
+    config = HttpTargetConfig(
+        "https://example.test",
+        "/chat",
+        headers={"X-Internal-Token": "secret-value"},
+        env_headers={"Authorization": "API_KEY_ENV"},
+    )
+
+    assert "secret-value" not in repr(config)
+    assert "API_KEY_ENV" not in repr(config)
+
+
+@pytest.mark.parametrize("timeout", [0, -1])
+def test_config_rejects_non_positive_timeouts(timeout: float) -> None:
+    with pytest.raises(ValueError, match="timeouts"):
+        HttpTargetConfig("https://example.test", "/chat", connect_timeout=timeout)
